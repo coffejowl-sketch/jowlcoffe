@@ -22,6 +22,7 @@
   .seg { display:grid; grid-template-columns:1fr 1fr; border:1px solid var(--line); border-radius:10px; overflow:hidden; }
   .seg button { border:0; background:#fff; padding:8px 0; font-size:.82rem; cursor:pointer; color:var(--muted); }
   .seg button.on { background:var(--accent); color:#fff; font-weight:600; }
+  .seg button:disabled { opacity:.35; cursor:not-allowed; }
   .qty { display:flex; align-items:center; justify-content:space-between; border:1px solid var(--line); border-radius:10px; padding:2px; }
   .qty button { width:34px; height:34px; border:0; background:#f2eee8; border-radius:8px; font-size:1.1rem; cursor:pointer; }
   .qty span { font-weight:600; font-size:.95rem; }
@@ -51,20 +52,24 @@
 const SHOP_NAME = "Jowl Coffee";
 const WA_NUMBER = "6285891573874";
 
+/*
+  ice: harga Ice (null = tidak bisa dingin)
+  hot: harga Hot (null = tidak bisa panas)
+*/
 const PRODUCTS = [
-  { img:"foto/jowlcoffe.png",                   name:"Signature Jowl Coffee", price:15000, hot:true },
-  { img:"foto/scotchella.png",                  name:"Scotchchella",          price:15000, hot:true },
-  { img:"foto/vanillalate.png",                 name:"Vanilla Latte",         price:15000, hot:true },
-  { img:"foto/Buterscoth.png",                  name:"Butterscotch",          price:15000, hot:true },
-  { img:"foto/americano.png",                   name:"Americano",             price:8000,  hot:true },
-  { img:"foto/latte.png",                       name:"Latte",                 price:13000, hot:true },
-  { img:"foto/spanishlatte.png",                name:"Spanish Latte",         price:15000, hot:true },
-  { img:"foto/caramelmachiato.png",             name:"Caramel Macchiato",     price:15000, hot:true },
-  { img:"foto/strawberyyakult.png",             name:"Strawberry Yakult",     price:14000, hot:false },
-  { img:"foto/manggoyakult.png",                name:"Manggo Yakult",         price:14000, hot:false },
-  { img:"foto/vietnamdrip.png",                 name:"Vietnam Drip",          price:12000, hot:true },
-  { img:"foto/MATCHA_20261202_142630_0000.png", name:"Milky Matcha Iced",     price:15000, hot:false },
-  { img:"foto/lycheetea.png",                   name:"Lychee Iced Tea",       price:11000, hot:false }
+  { img:"foto/jowlcoffe.png",                   name:"Signature Jowl Coffee", ice:15000, hot:null  },
+  { img:"foto/scotchella.png",                  name:"Scotchchella",          ice:15000, hot:null  },
+  { img:"foto/vanillalate.png",                 name:"Vanilla Latte",         ice:15000, hot:null  },
+  { img:"foto/Buterscoth.png",                  name:"Butterscotch",          ice:15000, hot:null  },
+  { img:"foto/americano.png",                   name:"Americano",             ice:8000,  hot:7000  },
+  { img:"foto/latte.png",                       name:"Latte",                 ice:13000, hot:12000 },
+  { img:"foto/spanishlatte.png",                name:"Spanish Latte",         ice:15000, hot:13000 },
+  { img:"foto/caramelmachiato.png",             name:"Caramel Macchiato",     ice:15000, hot:null  },
+  { img:"foto/strawberyyakult.png",             name:"Strawberry Yakult",     ice:14000, hot:null  },
+  { img:"foto/manggoyakult.png",                name:"Manggo Yakult",         ice:14000, hot:null  },
+  { img:"foto/vietnamdrip.png",                 name:"Vietnam Drip",          ice:12000, hot:12000 },
+  { img:"foto/MATCHA_20261202_142630_0000.png", name:"Milky Matcha",          ice:15000, hot:14000 },
+  { img:"foto/lycheetea.png",                   name:"Lychee Iced Tea",       ice:11000, hot:null  }
 ];
 
 const rp = n => "Rp " + n.toLocaleString("id-ID");
@@ -85,23 +90,28 @@ function el(tag, cls, text) {
 const grid = document.getElementById("grid");
 
 PRODUCTS.forEach(p => {
-  let temp = "Ice";
+  const canIce = p.ice != null;
+  const canHot = p.hot != null;
+  let temp = canIce ? "Ice" : "Hot";
   let qty = 1;
+  const priceOf = () => temp === "Ice" ? p.ice : p.hot;
 
   const card = el("div", "card");
   const img = el("img");
   img.src = p.img; img.alt = p.name; img.loading = "lazy";
 
   const info = el("div", "info");
-  info.append(el("div", "name", p.name), el("div", "price", rp(p.price)));
+  const priceEl = el("div", "price");
+  info.append(el("div", "name", p.name), priceEl);
 
   const seg = el("div", "seg");
-  const bIce = el("button", "on", "🧊 Ice");
+  const bIce = el("button", "", "🧊 Ice");
   const bHot = el("button", "", "☕ Hot");
   bIce.type = bHot.type = "button";
-  if (!p.hot) { bHot.disabled = true; bHot.style.opacity = ".35"; bHot.style.cursor = "not-allowed"; }
-  bIce.onclick = () => { temp = "Ice"; bIce.classList.add("on"); bHot.classList.remove("on"); };
-  bHot.onclick = () => { if (!p.hot) return; temp = "Hot"; bHot.classList.add("on"); bIce.classList.remove("on"); };
+  bIce.disabled = !canIce;
+  bHot.disabled = !canHot;
+  bIce.onclick = () => { if (!canIce) return; temp = "Ice"; refresh(); };
+  bHot.onclick = () => { if (!canHot) return; temp = "Hot"; refresh(); };
   seg.append(bIce, bHot);
 
   const q = el("div", "qty");
@@ -119,20 +129,23 @@ PRODUCTS.forEach(p => {
   note.maxLength = 120;
 
   function refresh() {
+    const price = priceOf();
+    bIce.classList.toggle("on", temp === "Ice");
+    bHot.classList.toggle("on", temp === "Hot");
+    priceEl.textContent = rp(price) + (canIce && canHot ? " (" + temp + ")" : " (hanya " + temp + ")");
     qv.textContent = qty;
-    total.innerHTML = "Total: <b>" + rp(p.price * qty) + "</b>";
+    total.innerHTML = "Total: <b>" + rp(price * qty) + "</b>";
     let msg = `Halo ${SHOP_NAME}, saya mau pesan:\n` +
               `• ${p.name} (${temp})\n` +
+              `• Harga: ${rp(price)}\n` +
               `• Jumlah: ${qty}\n` +
-              `• Total: ${rp(p.price * qty)}`;
+              `• Total: ${rp(price * qty)}`;
     if (note.value.trim()) msg += `\n• Catatan: ${note.value.trim()}`;
     btn.href = wa(msg);
   }
   minus.onclick = () => { if (qty > 1) { qty--; refresh(); } };
   plus.onclick = () => { if (qty < 50) { qty++; refresh(); } };
   note.oninput = refresh;
-  bIce.addEventListener("click", refresh);
-  bHot.addEventListener("click", refresh);
   q.append(minus, qv, plus);
 
   info.append(seg, q, note, total, btn);
