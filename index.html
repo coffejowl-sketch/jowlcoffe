@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jowl Coffee</title>
+<meta name="description" content="Menu Jowl Coffee. Pesan mudah lewat WhatsApp.">
+<style>
+  :root { --bg:#faf8f5; --card:#fff; --text:#1f1f1f; --muted:#777; --line:#e6e1da; --wa:#25d366; --wa-dark:#1da851; --accent:#3b8fc4; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--text); }
+  header { text-align:center; padding:28px 16px 12px; }
+  header h1 { font-size:1.5rem; letter-spacing:.5px; }
+  header p { color:var(--muted); font-size:.9rem; margin-top:6px; }
+  .grid { display:grid; grid-template-columns:repeat(2,1fr); gap:12px; padding:12px; max-width:900px; margin:0 auto; }
+  @media (min-width:700px) { .grid { grid-template-columns:repeat(3,1fr); gap:16px; } }
+  .card { background:var(--card); border-radius:14px; overflow:hidden; box-shadow:0 2px 8px rgba(0,0,0,.07); display:flex; flex-direction:column; }
+  .card img { width:100%; aspect-ratio:3/4; object-fit:cover; display:block; background:#eee; }
+  .info { padding:10px 10px 12px; display:flex; flex-direction:column; gap:8px; flex:1; }
+  .name { font-size:.92rem; font-weight:600; }
+  .price { font-size:.9rem; color:var(--muted); }
+  .seg { display:grid; grid-template-columns:1fr 1fr; border:1px solid var(--line); border-radius:10px; overflow:hidden; }
+  .seg button { border:0; background:#fff; padding:8px 0; font-size:.82rem; cursor:pointer; color:var(--muted); }
+  .seg button.on { background:var(--accent); color:#fff; font-weight:600; }
+  .qty { display:flex; align-items:center; justify-content:space-between; border:1px solid var(--line); border-radius:10px; padding:2px; }
+  .qty button { width:34px; height:34px; border:0; background:#f2eee8; border-radius:8px; font-size:1.1rem; cursor:pointer; }
+  .qty span { font-weight:600; font-size:.95rem; }
+  .note { width:100%; border:1px solid var(--line); border-radius:10px; padding:8px 10px; font-size:.82rem; font-family:inherit; }
+  .total { font-size:.82rem; color:var(--muted); }
+  .total b { color:var(--text); }
+  .btn { padding:10px; text-align:center; background:var(--wa); color:#fff; text-decoration:none; border-radius:10px; font-weight:600; font-size:.88rem; margin-top:auto; }
+  .btn:active { background:var(--wa-dark); }
+  .float { position:fixed; right:16px; bottom:16px; background:var(--wa); color:#fff; text-decoration:none; padding:12px 18px; border-radius:999px; font-weight:600; box-shadow:0 4px 12px rgba(0,0,0,.25); font-size:.9rem; }
+  footer { text-align:center; color:var(--muted); font-size:.8rem; padding:24px 16px 90px; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1 id="shopName"></h1>
+  <p>Pilih Hot/Ice, jumlah, lalu pesan lewat WhatsApp</p>
+</header>
+
+<main class="grid" id="grid"></main>
+
+<a class="float" id="chatBtn" target="_blank" rel="noopener">💬 Chat WhatsApp</a>
+
+<footer id="footer"></footer>
+
+<script>
+const SHOP_NAME = "Jowl Coffee";
+const WA_NUMBER = "6285891573874";
+
+const PRODUCTS = [
+  { img:"foto/1.jpg",  name:"Signature Jowl Coffee", price:15000, hot:true },
+  { img:"foto/2.jpg",  name:"Scotchchella",          price:15000, hot:true },
+  { img:"foto/3.jpg",  name:"Vanilla Latte",         price:15000, hot:true },
+  { img:"foto/4.jpg",  name:"Butterscotch",          price:15000, hot:true },
+  { img:"foto/5.jpg",  name:"Americano",             price:8000,  hot:true },
+  { img:"foto/6.jpg",  name:"Latte",                 price:13000, hot:true },
+  { img:"foto/7.jpg",  name:"Spanish Latte",         price:15000, hot:true },
+  { img:"foto/8.jpg",  name:"Caramel Macchiato",     price:15000, hot:true },
+  { img:"foto/9.jpg",  name:"Strawberry Yakult",     price:14000, hot:false },
+  { img:"foto/10.jpg", name:"Manggo Yakult",         price:14000, hot:false },
+  { img:"foto/11.jpg", name:"Vietnam Drip",          price:12000, hot:true },
+  { img:"foto/12.jpg", name:"Milky Matcha Iced",     price:15000, hot:false },
+  { img:"foto/13.jpg", name:"Lychee Iced Tea",       price:11000, hot:false }
+];
+
+const rp = n => "Rp " + n.toLocaleString("id-ID");
+const wa = text => `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(text)}`;
+
+document.title = SHOP_NAME + " - Menu";
+document.getElementById("shopName").textContent = SHOP_NAME;
+document.getElementById("footer").textContent = "© " + new Date().getFullYear() + " " + SHOP_NAME;
+document.getElementById("chatBtn").href = wa(`Halo ${SHOP_NAME}, saya mau tanya menu.`);
+
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+
+const grid = document.getElementById("grid");
+
+PRODUCTS.forEach(p => {
+  let temp = "Ice";
+  let qty = 1;
+
+  const card = el("div", "card");
+  const img = el("img");
+  img.src = p.img; img.alt = p.name; img.loading = "lazy";
+
+  const info = el("div", "info");
+  info.append(el("div", "name", p.name), el("div", "price", rp(p.price)));
+
+  const seg = el("div", "seg");
+  const bIce = el("button", "on", "🧊 Ice");
+  const bHot = el("button", "", "☕ Hot");
+  bIce.type = bHot.type = "button";
+  if (!p.hot) { bHot.disabled = true; bHot.style.opacity = ".35"; bHot.style.cursor = "not-allowed"; }
+  bIce.onclick = () => { temp = "Ice"; bIce.classList.add("on"); bHot.classList.remove("on"); };
+  bHot.onclick = () => { if (!p.hot) return; temp = "Hot"; bHot.classList.add("on"); bIce.classList.remove("on"); };
+  seg.append(bIce, bHot);
+
+  const q = el("div", "qty");
+  const minus = el("button", "", "−");
+  const plus = el("button", "", "+");
+  const qv = el("span", "", "1");
+  minus.type = plus.type = "button";
+  const total = el("div", "total");
+  const btn = el("a", "btn", "Pesan via WhatsApp");
+  btn.target = "_blank"; btn.rel = "noopener";
+
+  const note = el("input", "note");
+  note.type = "text";
+  note.placeholder = "Catatan (less sugar, dll)";
+  note.maxLength = 120;
+
+  function refresh() {
+    qv.textContent = qty;
+    total.innerHTML = "Total: <b>" + rp(p.price * qty) + "</b>";
+    let msg = `Halo ${SHOP_NAME}, saya mau pesan:\n` +
+              `• ${p.name} (${temp})\n` +
+              `• Jumlah: ${qty}\n` +
+              `• Total: ${rp(p.price * qty)}`;
+    if (note.value.trim()) msg += `\n• Catatan: ${note.value.trim()}`;
+    btn.href = wa(msg);
+  }
+  minus.onclick = () => { if (qty > 1) { qty--; refresh(); } };
+  plus.onclick = () => { if (qty < 50) { qty++; refresh(); } };
+  note.oninput = refresh;
+  bIce.addEventListener("click", refresh);
+  bHot.addEventListener("click", refresh);
+  q.append(minus, qv, plus);
+
+  info.append(seg, q, note, total, btn);
+  card.append(img, info);
+  grid.appendChild(card);
+  refresh();
+});
+</script>
+</body>
+  </html>
